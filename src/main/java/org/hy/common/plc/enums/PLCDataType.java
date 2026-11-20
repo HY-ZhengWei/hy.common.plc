@@ -39,7 +39,7 @@ public enum PLCDataType
     
     String ("DString" ,"STRING"  ,"字符串Ascii"    ,0),
     
-    WString("DString" ,"WSTRING" ,"字符串Unicode"  ,0),
+    WString("DWString" ,"WSTRING" ,"字符串Unicode"  ,0),
     
     Time   ("DTime"   ,"TIME"    ,"32位毫秒时间"    ,4 ),
     
