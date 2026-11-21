@@ -1,5 +1,7 @@
 package org.hy.common.plc.io;
 
+import java.nio.charset.Charset;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +13,7 @@ import org.apache.plc4x.java.api.messages.PlcReadResponse;
 import org.apache.plc4x.java.api.messages.PlcWriteRequest;
 import org.apache.plc4x.java.api.messages.PlcWriteResponse;
 import org.apache.plc4x.java.api.types.PlcResponseCode;
+import org.apache.plc4x.java.spi.values.PlcRawByteArray;
 import org.hy.common.Date;
 import org.hy.common.Help;
 import org.hy.common.Return;
@@ -37,6 +40,7 @@ import org.hy.common.xml.log.Logger;
  *              v1.3  2026-02-08  修正：超时时长从秒变为毫秒单位
  *              v2.0  2026-02-10  添加：连接池
  *              v3.0  2026-09-21  添加：32位毫秒时间
+ *              v4.0  2026-11-21  添加：GBK中文字符串
  */
 public class PlcIO4X implements IPlcIO
 {
@@ -149,7 +153,8 @@ public class PlcIO4X implements IPlcIO
                     continue;
                 }
                 
-                Object v_DataItemValue = Help.getValueIgnoreCase(i_Datas ,v_Item.getCode());
+                Object v_DataItemValue    = Help.getValueIgnoreCase(i_Datas ,v_Item.getCode());
+                Object v_DataItemValueOrg = v_DataItemValue;
                 if ( v_DataItemValue == null )
                 {
                     $Logger.error("写入PLC数据为空：" + v_Item.getCode() + " " + v_Item.getName()
@@ -159,6 +164,29 @@ public class PlcIO4X implements IPlcIO
                                 + "\n数据类型：" + v_Item.getDataType().getValue());
                     v_Ret = false;
                     break;
+                }
+                else if ( PLCDataType.GBK.equals(v_Item.getDataType()) )
+                {
+                    byte [] v_GBKBytes = v_DataItemValue.toString().getBytes(Charset.forName("GBK"));
+                    int     v_MaxLen   = v_Item.getDataMaxLength();            // 定义的最大长度
+                    int     v_Len      = v_DataItemValue.toString().length();  // 实际字符数（注意：一个汉字统计为一个数量）
+                    
+                    if ( v_Len > v_MaxLen - 2 ) 
+                    {
+                        $Logger.error("写入数据超出长度：" + v_Item.getCode() + " " + v_Item.getName()
+                                    + "\n寄存器名：" + v_Item.getRegisterType().getValue()
+                                    + "\n寄存编号：" + v_Item.getRegisterNo()
+                                    + "\n偏移数量：" + v_Item.getRegisterOffset()
+                                    + "\n数据类型：" + v_Item.getDataType().getValue());
+                        v_Ret = false;
+                        break;
+                    }
+                    
+                    byte [] v_Bytes = new byte[v_MaxLen];
+                    v_Bytes[0] = (byte) (v_MaxLen - 1);      // 最大下标
+                    v_Bytes[1] = (byte) v_GBKBytes.length;   // 实际长度
+                    System.arraycopy(v_GBKBytes ,0 ,v_Bytes ,2 ,v_GBKBytes.length);
+                    v_DataItemValue = new PlcRawByteArray(v_Bytes);
                 }
                 else if ( PLCDataType.Time.equals(v_Item.getDataType()) )
                 {
@@ -196,7 +224,7 @@ public class PlcIO4X implements IPlcIO
                     }
                 }
                 
-                v_LogBuffer.append("PLC Write " + v_Item.getName() + v_Item.getCode() + "：" + v_PLCTagAddress + "=" + v_DataItemValue).append("\n");
+                v_LogBuffer.append("PLC Write " + v_Item.getName() + v_Item.getCode() + "：" + v_PLCTagAddress + "=" + v_DataItemValueOrg).append("\n");
                 v_PlcWriteReqBuilder.addTagAddress(v_Item.getCode() ,v_PLCTagAddress ,v_DataItemValue);
                 v_ItemCount++;
             }
@@ -456,6 +484,24 @@ public class PlcIO4X implements IPlcIO
             else if ( PLCDataType.String.equals(v_DataType) )
             {
                 String v_Value = i_PLCReadResponse.getString(i_ItemCode ,v_Index);
+                return v_Value;
+            }
+            // 字符串Unicode
+            else if ( PLCDataType.WString.equals(v_DataType) )
+            {
+                String v_Value = i_PLCReadResponse.getString(i_ItemCode ,v_Index);
+                return v_Value;
+            }
+            else if ( PLCDataType.GBK.equals(v_DataType) )
+            {
+                String v_Value = "";
+                byte[] v_Bytes = i_PLCReadResponse.getPlcValue(i_ItemCode).getRaw();
+                if ( v_Bytes != null && v_Bytes.length > 2 ) 
+                {
+                    int     v_Len  = v_Bytes[1] & 0xFF;                         // 获取实际字符长度（无符号）
+                    byte [] v_Data = Arrays.copyOfRange(v_Bytes ,2 ,2 + v_Len); // 提取有效数据部分，并按GBK解码
+                    v_Value = new String(v_Data, Charset.forName("GBK"));
+                }
                 return v_Value;
             }
             // 时间

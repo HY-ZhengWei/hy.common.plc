@@ -104,7 +104,11 @@ public class PLCDataItemConfig
         v_Builder.append(this.registerNo);
         v_Builder.append(".").append(this.registerOffset.trim());
         
-        if ( PLCDataType.Time.equals(this.dataType) )
+        if ( PLCDataType.GBK.equals(this.dataType) )
+        {
+            v_Builder.append(":BYTE");
+        }
+        else if ( PLCDataType.Time.equals(this.dataType) )
         {
             v_Builder.append(":DINT");
         }
@@ -119,6 +123,14 @@ public class PLCDataItemConfig
             if ( this.dataMaxLength != null )
             {
                 v_Builder.append("(").append(this.dataMaxLength).append(")");
+            }
+        }
+        // 读取模式
+        else if ( PLCDataType.GBK.equals(this.dataType) )
+        {
+            if ( this.dataMaxLength != null )
+            {
+                v_Builder.append("[").append(this.dataMaxLength).append("]");
             }
         }
         
