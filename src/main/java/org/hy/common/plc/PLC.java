@@ -19,6 +19,7 @@ import org.hy.common.xml.XJava;
  * @version     v1.0
  *              v2.0  2025-08-19  优化：统一多个组件的PLC连接、读、写等操作
  *              v2.1  2026-02-08  修正：超时时长从秒变为毫秒单位
+ *              v3.0  2026-11-29  添加：寄存器编号可由外部定义
  */
 public class PLC
 {
@@ -70,10 +71,31 @@ public class PLC
      */
     public boolean writeDatas(Map<String ,Object> i_Datas)
     {
+        return this.writeDatas(null ,i_Datas);
+    }
+    
+    
+    
+    /**
+     * 写入数据。
+     * 
+     * 方法内部不再重复验证方法入参数
+     * 
+     * @author      ZhengWei(HY)
+     * @createDate  2024-11-27
+     * @version     v1.0
+     *              v2.0  2026-11-29  添加：寄存器编号可由外部定义
+     *
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Datas       数据集合
+     * @return
+     */
+    public boolean writeDatas(Integer i_RegisterNo ,Map<String ,Object> i_Datas)
+    {
         XPLC              v_XPLC      = (XPLC)              XJava.getObject(this.plcXID);
         PLCDatagramConfig v_XDatagram = (PLCDatagramConfig) XJava.getObject(this.datagramXID);
         
-        return v_XPLC.getPlcIO().writeDatas(v_XDatagram ,i_Datas ,Help.max(v_XPLC.getPlcIO().getPLCConfig().getTimeout() ,this.timeout));
+        return v_XPLC.getPlcIO().writeDatas(v_XDatagram ,i_RegisterNo ,i_Datas ,Help.max(v_XPLC.getPlcIO().getPLCConfig().getTimeout() ,this.timeout));
     }
     
     
@@ -89,10 +111,28 @@ public class PLC
      */
     public Map<String ,Object> readDatas()
     {
+        return this.readDatas(null);
+    }
+    
+    
+    
+    /**
+     * 读取数据
+     * 
+     * @author      ZhengWei(HY)
+     * @createDate  2024-11-27
+     * @version     v1.0
+     *              v2.0  2026-11-29  添加：寄存器编号可由外部定义
+     *
+     * @param i_RegisterNo  外部寄存器编号
+     * @return
+     */
+    public Map<String ,Object> readDatas(Integer i_RegisterNo)
+    {
         XPLC                v_XPLC      = (XPLC)              XJava.getObject(this.plcXID);
         PLCDatagramConfig   v_XDatagram = (PLCDatagramConfig) XJava.getObject(this.datagramXID);
         
-        return v_XPLC.getPlcIO().readDatas(v_XDatagram ,Help.max(v_XPLC.getPlcIO().getPLCConfig().getTimeout() ,this.timeout));
+        return v_XPLC.getPlcIO().readDatas(v_XDatagram ,i_RegisterNo ,Help.max(v_XPLC.getPlcIO().getPLCConfig().getTimeout() ,this.timeout));
     }
     
     

@@ -127,7 +127,7 @@ public class JU_Smart200
             
             for (int x=1; x<=100; x++)
             {
-                Help.print(v_XPLC.getPlcIO().readDatas(v_Datagram ,5000));
+                Help.print(v_XPLC.getPlcIO().readDatas(v_Datagram ,null ,5000));
                 Thread.sleep(100);
             }
             

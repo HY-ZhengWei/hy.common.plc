@@ -41,6 +41,7 @@ import org.hy.common.xml.log.Logger;
  *              v2.0  2026-02-10  添加：连接池
  *              v3.0  2026-09-21  添加：32位毫秒时间
  *              v4.0  2026-11-21  添加：GBK中文字符串
+ *              v5.0  2026-11-29  添加：寄存器编号可由外部定义
  */
 public class PlcIO4X implements IPlcIO
 {
@@ -107,12 +108,13 @@ public class PlcIO4X implements IPlcIO
      * @createDate  2024-11-27
      * @version     v1.0
      *
-     * @param i_Datagram  数据报文
-     * @param i_Datas     数据集合
-     * @param i_Timeout   数据读写超时时长（单位：毫秒）
+     * @param i_Datagram    数据报文
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Datas       数据集合
+     * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Map<String ,Object> i_Datas ,long i_Timeout)
+    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,Map<String ,Object> i_Datas ,long i_Timeout)
     {
         StringBuilder v_LogBuffer = new StringBuilder();
         boolean       v_Ret       = true;
@@ -147,7 +149,7 @@ public class PlcIO4X implements IPlcIO
             
             for (PLCDataItemConfig v_Item : v_Items)
             {
-                String v_PLCTagAddress = v_Item.makePLCTagAddress();
+                String v_PLCTagAddress = v_Item.makePLCTagAddress(i_RegisterNo);
                 if ( Help.isNull(v_PLCTagAddress) )
                 {
                     continue;
@@ -250,7 +252,7 @@ public class PlcIO4X implements IPlcIO
             // 检查是否成功
             for (PLCDataItemConfig v_Item : v_Items)
             {
-                String v_PLCTagAddress = v_Item.makePLCTagAddress();
+                String v_PLCTagAddress = v_Item.makePLCTagAddress(i_RegisterNo);
                 if ( Help.isNull(v_PLCTagAddress) )
                 {
                     continue;
@@ -292,11 +294,12 @@ public class PlcIO4X implements IPlcIO
      * @createDate  2024-11-27
      * @version     v1.0
      *
-     * @param i_Datagram  数据报文
-     * @param i_Timeout   数据读写超时时长（单位：毫秒）
+     * @param i_Datagram    数据报文
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,long i_Timeout)
+    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,long i_Timeout)
     {
         StringBuilder       v_LogBuffer = new StringBuilder();
         Map<String ,Object> v_Datas     = new LinkedHashMap<String ,Object>();
@@ -331,7 +334,7 @@ public class PlcIO4X implements IPlcIO
             
             for (PLCDataItemConfig v_Item : v_Items)
             {
-                String v_PLCTagAddress = v_Item.makePLCTagAddress();
+                String v_PLCTagAddress = v_Item.makePLCTagAddress(i_RegisterNo);
                 if ( Help.isNull(v_PLCTagAddress) )
                 {
                     continue;
@@ -355,7 +358,7 @@ public class PlcIO4X implements IPlcIO
             
             for (PLCDataItemConfig v_Item : v_Items)
             {
-                String v_PLCTagAddress = v_Item.makePLCTagAddress();
+                String v_PLCTagAddress = v_Item.makePLCTagAddress(i_RegisterNo);
                 if ( Help.isNull(v_PLCTagAddress) )
                 {
                     continue;

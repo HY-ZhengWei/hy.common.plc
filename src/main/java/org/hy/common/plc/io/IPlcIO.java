@@ -17,6 +17,7 @@ import org.hy.common.plc.data.PLCDatagramConfig;
  * @author      ZhengWei(HY)
  * @createDate  2025-08-19
  * @version     v1.0
+ *              v2.0  2026-11-29  添加：寄存器编号可由外部定义
  */
 public interface IPlcIO
 {
@@ -58,12 +59,13 @@ public interface IPlcIO
      * @createDate  2025-08-19
      * @version     v1.0
      *
-     * @param i_Datagram  数据报文
-     * @param i_Datas     数据集合
-     * @param i_Timeout   数据读写超时时长（单位：毫秒）
+     * @param i_Datagram    数据报文
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Datas       数据集合
+     * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Map<String ,Object> i_Datas ,long i_Timeout);
+    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,Map<String ,Object> i_Datas ,long i_Timeout);
     
     
     
@@ -74,11 +76,12 @@ public interface IPlcIO
      * @createDate  2025-08-19
      * @version     v1.0
      *
-     * @param i_Datagram  数据报文
-     * @param i_Timeout   数据读写超时时长（单位：毫秒）
+     * @param i_Datagram    数据报文
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,long i_Timeout);
+    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,long i_Timeout);
     
     
     

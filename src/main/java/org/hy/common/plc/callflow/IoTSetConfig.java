@@ -38,6 +38,7 @@ import org.hy.common.xml.log.Logger;
  *              v3.0  2025-10-21  添加：物联设备XID支持更多的占位符格式
  *              v3.1  2025-11-04  添加：数据报文XID支持更多的占位符格式
  *                                优化：去除PLC属性，改为动态创建，以支持并发操作。
+ *              v3.2  2026-11-29  添加：寄存器编号可由外部定义
  */
 public class IoTSetConfig extends NodeConfig implements NodeConfigBase
 {
@@ -59,6 +60,12 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
     
     /** 数据报文XID，已解释完成的占位符（性能有优化，仅内部使用） */
     private PartitionMap<String ,Integer> datagramXIDPlaceholders;
+    
+    /** 寄存器编号的变量名称或值 */
+    private String                        registerNo;
+    
+    /** 寄存器编号，已解释完成的占位符（性能有优化，仅内部使用） */
+    private PartitionMap<String ,Integer> registerNoPlaceholders;
     
     /** 物联参数数据 */
     private NodeParam                     callParam;
@@ -112,6 +119,11 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
         v_CallParamDatagramXID.setValueClass(String.class.getName());
         v_CallParamDatagramXID.setValue("");
         this.setCallParam(v_CallParamDatagramXID);
+        
+        NodeParam v_CallParamRegisterNo = new NodeParam();
+        v_CallParamRegisterNo.setValueClass(Integer.class.getName());
+        v_CallParamRegisterNo.setValue("");
+        this.setCallParam(v_CallParamRegisterNo);
         
         this.callParam = new NodeParam();
         this.callParam.setValueClass(Map.class.getName());
@@ -432,6 +444,80 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
     
     
     /**
+     * 获取：寄存器编号
+     * 
+     * @author      ZhengWei(HY)
+     * @createDate  2026-11-29
+     * @version     v1.0
+     *
+     * @param i_Context  上下文类型的变量信息
+     * @return
+     */
+    private Integer getRegisterNo(Map<String ,Object> i_Context)
+    {
+        try
+        {
+            Object v_Value = ValueHelp.getValueReplace(this.registerNo ,this.registerNoPlaceholders ,null ,null ,i_Context);
+            if ( v_Value instanceof Integer )
+            {
+                return (Integer) v_Value;
+            }
+            else 
+            {
+                return null;
+            }
+        }
+        catch (Exception exce)
+        {
+            String v_Msg = this.getXid() + " 物联寄存器编号[" + this.registerNo + "]获取运行实例异常";
+            $Logger.error(v_Msg ,exce);
+            throw new RuntimeException(v_Msg ,exce);
+        }
+    }
+    
+    
+    
+    /**
+     * 获取：寄存器编号的变量名称或值
+     */
+    public String getRegisterNo()
+    {
+        return registerNo;
+    }
+
+
+    
+    /**
+     * 设置：寄存器编号的变量名称或值
+     * 
+     * @param i_RegisterNo 寄存器编号的变量名称或值
+     */
+    public void setRegisterNo(String i_RegisterNo)
+    {
+        PartitionMap<String ,Integer> v_PlaceholdersOrg = null;
+        if ( !Help.isNull(i_RegisterNo) )
+        {
+            v_PlaceholdersOrg = StringHelp.parsePlaceholdersSequence(DBSQL.$Placeholder ,i_RegisterNo ,true);
+        }
+        
+        if ( !Help.isNull(v_PlaceholdersOrg) )
+        {
+            this.registerNoPlaceholders = Help.toReverse(v_PlaceholdersOrg);
+            v_PlaceholdersOrg.clear();
+            v_PlaceholdersOrg = null;
+        }
+        else
+        {
+            this.registerNoPlaceholders = new TablePartitionLink<String ,Integer>();
+        }
+        this.registerNo = i_RegisterNo.trim();
+        this.reset(this.getRequestTotal() ,this.getSuccessTotal());
+        this.keyChange();
+    }
+    
+    
+    
+    /**
      * 设置XJava池中对象的ID标识。此方法不用用户调用设置值，是自动的。
      * 
      * 自己反射调用自己的实例中的方法
@@ -482,11 +568,14 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
      */
     public Object [] generateParams(Map<String ,Object> io_Context ,Object [] io_Params)
     {
-        String v_DeviceXID   = this.getDeviceXID(  io_Context);
-        String v_DatagramXID = this.getDatagramXID(io_Context);
+        String  v_DeviceXID   = this.getDeviceXID(  io_Context);
+        String  v_DatagramXID = this.getDatagramXID(io_Context);
+        Integer v_RegisterNo  = this.getRegisterNo(io_Context);
         
         io_Params[0] = v_DeviceXID;
         io_Params[1] = v_DatagramXID;
+        io_Params[2] = v_RegisterNo;
+        // 注：第四个参数交由父类处理
         
         return io_Params;
     }
@@ -502,13 +591,14 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
      *
      * @param i_DeviceXID    物联设备XID
      * @param i_DatagramXID  数据报文XID
+     * @param i_RegisterNo   外部寄存器编号
      * @param i_Datas        物联参数数据。对应本类中的dataXID
      * @return
      */
-    public boolean executeIoT(String i_DeviceXID ,String i_DatagramXID ,Map<String ,Object> i_Datas)
+    public boolean executeIoT(String i_DeviceXID ,String i_DatagramXID ,Integer i_RegisterNo ,Map<String ,Object> i_Datas)
     {
         PLC v_PLC = new PLC(i_DeviceXID ,i_DatagramXID);
-        return v_PLC.writeDatas(i_Datas);
+        return v_PLC.writeDatas(i_RegisterNo ,i_Datas);
     }
     
 
@@ -574,15 +664,19 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
         
         if ( !Help.isNull(this.deviceXID) )
         {
-            io_Xml.append(v_NewSpace).append(IToXml.toValue("deviceXID" ,this.deviceXID));
+            io_Xml.append(v_NewSpace).append(IToXml.toValue("deviceXID"   ,this.deviceXID));
         }
         if ( !Help.isNull(this.getDatagramXID()) )
         {
             io_Xml.append(v_NewSpace).append(IToXml.toValue("datagramXID" ,this.getDatagramXID()));
         }
+        if ( !Help.isNull(this.getRegisterNo()) )
+        {
+            io_Xml.append(v_NewSpace).append(IToXml.toValue("registerNo"  ,this.getRegisterNo()));
+        }
         if ( !Help.isNull(this.getDataXID()) )
         {
-            io_Xml.append(v_NewSpace).append(IToXml.toValue("dataXID" ,this.getDataXID() ,v_NewSpace));
+            io_Xml.append(v_NewSpace).append(IToXml.toValue("dataXID"     ,this.getDataXID() ,v_NewSpace));
         }
         if ( !Help.isNull(this.getDataDefault()) )
         {
@@ -684,6 +778,12 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
         
         v_Builder.append(".writeDatas");
         
+        Integer v_RegisterNo = this.getRegisterNo(i_Context);
+        if ( v_RegisterNo != null )
+        {
+            v_Builder.append("(").append(v_RegisterNo).append(")");
+        }
+        
         return v_Builder.toString();
     }
     
@@ -732,6 +832,11 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
         
         v_Builder.append(".writeDatas");
         
+        if ( !Help.isNull(this.getRegisterNo()) )
+        {
+            v_Builder.append("(").append(this.getRegisterNo()).append(")");
+        }
+        
         return v_Builder.toString();
     }
     
@@ -777,6 +882,7 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
         v_Clone.setTimeout(this.getTimeout());
         v_Clone.deviceXID   = this.deviceXID;
         v_Clone.datagramXID = this.datagramXID;
+        v_Clone.registerNo  = this.registerNo; 
         v_Clone.setDataXID(this.getDataXID());
         
         return v_Clone;
@@ -814,6 +920,7 @@ public class IoTSetConfig extends NodeConfig implements NodeConfigBase
         v_Clone.setTimeout(this.getTimeout());
         v_Clone.deviceXID   = this.deviceXID;
         v_Clone.datagramXID = this.datagramXID;
+        v_Clone.registerNo  = this.registerNo; 
         v_Clone.setDataXID(this.getDataXID());
     }
     

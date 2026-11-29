@@ -14,6 +14,7 @@ import org.hy.common.plc.enums.PLCRegisterType;
  * @author      ZhengWei(HY)
  * @createDate  2024-05-14
  * @version     v1.0
+ *              v2.0  2026-11-29  添加：寄存器编号可由外部定义
  */
 public class PLCDataItemConfig
 {
@@ -69,10 +70,12 @@ public class PLCDataItemConfig
      * @author      ZhengWei(HY)
      * @createDate  2024-05-15
      * @version     v1.0
+     *              v2.0  2026-11-29  添加：寄存器编号可由外部定义
      *
+     * @param i_RegisterNo  外部寄存器编号；不为空时使用外部寄存器编号，为空时使用 this.registerNo。
      * @return
      */
-    public String makePLCTagAddress()
+    public String makePLCTagAddress(Integer i_RegisterNo)
     {
         if ( this.registerType == null )
         {
@@ -86,7 +89,13 @@ public class PLCDataItemConfig
             return this.plcTagAddress;
         }
         
-        if ( this.registerNo == null || this.registerNo < 0 )
+        Integer v_RegisterNo = null;
+        if ( i_RegisterNo == null || i_RegisterNo < 0 )
+        {
+            v_RegisterNo = null;
+        }
+        v_RegisterNo = Help.NVL(v_RegisterNo ,this.registerNo);
+        if ( v_RegisterNo == null || v_RegisterNo < 0 )
         {
             this.plcTagAddress = "";
             return this.plcTagAddress;
@@ -101,7 +110,7 @@ public class PLCDataItemConfig
         StringBuilder v_Builder = new StringBuilder();
         
         v_Builder.append("%").append(this.registerType.getCode());
-        v_Builder.append(this.registerNo);
+        v_Builder.append(v_RegisterNo);
         v_Builder.append(".").append(this.registerOffset.trim());
         
         if ( PLCDataType.GBK.equals(this.dataType) )
@@ -531,7 +540,7 @@ public class PLCDataItemConfig
     {
         if ( Help.isNull(this.plcTagAddress) )
         {
-            return this.makePLCTagAddress();
+            return this.makePLCTagAddress(null);
         }
         else
         {

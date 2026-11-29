@@ -100,12 +100,13 @@ public class PlcIOS200 implements IPlcIO
      * @createDate  2025-08-19
      * @version     v1.0
      *
-     * @param i_Datagram  数据报文
-     * @param i_Datas     数据集合
-     * @param i_Timeout   数据读写超时时长（单位：毫秒）
+     * @param i_Datagram    数据报文
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Datas       数据集合
+     * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Map<String ,Object> i_Datas ,long i_Timeout)
+    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,Map<String ,Object> i_Datas ,long i_Timeout)
     {
         StringBuilder v_LogBuffer = new StringBuilder();
         boolean       v_Ret       = true;
@@ -141,7 +142,7 @@ public class PlcIOS200 implements IPlcIO
             
             for (PLCDataItemConfig v_Item : v_Items)
             {
-                String v_PLCTagAddress = v_Item.makePLCTagAddress();
+                String v_PLCTagAddress = v_Item.makePLCTagAddress(i_RegisterNo);
                 if ( Help.isNull(v_PLCTagAddress) )
                 {
                     continue;
@@ -256,11 +257,12 @@ public class PlcIOS200 implements IPlcIO
      * @createDate  2025-08-19
      * @version     v1.0
      *
-     * @param i_Datagram  数据报文
-     * @param i_Timeout   数据读写超时时长（单位：毫秒）
+     * @param i_Datagram    数据报文
+     * @param i_RegisterNo  外部寄存器编号
+     * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,long i_Timeout)
+    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,long i_Timeout)
     {
         StringBuilder       v_LogBuffer = new StringBuilder();
         Map<String ,Object> v_Datas     = new LinkedHashMap<String ,Object>();
@@ -294,7 +296,7 @@ public class PlcIOS200 implements IPlcIO
             
             for (PLCDataItemConfig v_Item : v_Items)
             {
-                String v_PLCTagAddress = v_Item.makePLCTagAddress();
+                String v_PLCTagAddress = v_Item.makePLCTagAddress(i_RegisterNo);
                 if ( Help.isNull(v_PLCTagAddress) )
                 {
                     continue;
@@ -435,7 +437,7 @@ public class PlcIOS200 implements IPlcIO
         PLCDatagramConfig v_Datagram = new PLCDatagramConfig();
         v_Datagram.getItems().add(v_DataItem);
         
-        Map<String ,Object> v_Datas = this.readDatas(v_Datagram ,500);
+        Map<String ,Object> v_Datas = this.readDatas(v_Datagram ,null ,500);
         if ( Help.isNull(v_Datas) || !v_Datas.containsKey("keepalive") )
         {
             this.close(null);
