@@ -89,8 +89,8 @@ public class PLCDataItemConfig
             return this.plcTagAddress;
         }
         
-        Integer v_RegisterNo = null;
-        if ( i_RegisterNo == null || i_RegisterNo < 0 )
+        Integer v_RegisterNo = i_RegisterNo;
+        if ( v_RegisterNo == null || v_RegisterNo < 0 )
         {
             v_RegisterNo = null;
         }

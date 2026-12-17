@@ -512,7 +512,7 @@ public class IoTGetConfig extends NodeConfig implements NodeConfigBase
     {
         String  v_DeviceXID   = this.getDeviceXID(  io_Context);
         String  v_DatagramXID = this.getDatagramXID(io_Context);
-        Integer v_RegisterNo  = this.getRegisterNo(io_Context);
+        Integer v_RegisterNo  = this.getRegisterNo( io_Context);
         
         io_Params[0] = v_DeviceXID;
         io_Params[1] = v_DatagramXID;
