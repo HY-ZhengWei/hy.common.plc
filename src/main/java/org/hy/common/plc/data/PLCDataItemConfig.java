@@ -1,6 +1,9 @@
 package org.hy.common.plc.data;
 
+import java.util.List;
+
 import org.hy.common.Help;
+import org.hy.common.StringHelp;
 import org.hy.common.plc.enums.PLCDataType;
 import org.hy.common.plc.enums.PLCRegisterType;
 
@@ -110,8 +113,37 @@ public class PLCDataItemConfig
         StringBuilder v_Builder = new StringBuilder();
         
         v_Builder.append("%").append(this.registerType.getCode());
-        v_Builder.append(v_RegisterNo);
-        v_Builder.append(".").append(this.registerOffset.trim());
+        if ( this.registerType.equals(PLCRegisterType.Input) )
+        {
+            List<Object> v_Offsets = StringHelp.splitTextNumber(this.registerOffset.trim() ,0 ,0);
+            if ( !Help.isNull(v_Offsets) )
+            {
+                for (Object v_Item : v_Offsets)
+                {
+                    String v_Num = v_Item.toString().trim();
+                    if ( Help.isNumber(v_Num) )
+                    {
+                        v_Builder.append(v_Item);
+                    }
+                    else if ( v_Num.equals(".") )
+                    {
+                        v_Builder.append(v_Num);
+                    }
+                }
+                
+                v_Offsets.clear();
+                v_Offsets = null;
+            }
+            else
+            {
+                v_Builder.append(this.registerOffset.trim());
+            }
+        }
+        else
+        {
+            v_Builder.append(v_RegisterNo);
+            v_Builder.append(".").append(this.registerOffset.trim());
+        }
         
         if ( PLCDataType.GBK.equals(this.dataType) )
         {
