@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.apache.plc4x.java.api.PlcConnection;
 import org.apache.plc4x.java.api.messages.PlcReadRequest;
@@ -42,6 +43,7 @@ import org.hy.common.xml.log.Logger;
  *              v3.0  2026-09-21  添加：32位毫秒时间
  *              v4.0  2026-11-21  添加：GBK中文字符串
  *              v5.0  2026-11-29  添加：寄存器编号可由外部定义
+ *              v6.0  2026-12-26  添加：连接物联设备超时时，释放所有连接，为下一次准备重新连接做准备
  */
 public class PlcIO4X implements IPlcIO
 {
@@ -271,6 +273,12 @@ public class PlcIO4X implements IPlcIO
                 }
             }
         }
+        catch (TimeoutException exce)
+        {
+            $Logger.error(exce);
+            this.releaseConnect();
+            v_Ret = false;
+        }
         catch (Exception exce)
         {
             v_Ret = false;
@@ -383,6 +391,11 @@ public class PlcIO4X implements IPlcIO
                 
                 v_LogBuffer.append("PLC Read " + v_Item.getName() + v_Item.getCode() + "=" + v_DataValue).append("\n");
             }
+        }
+        catch (TimeoutException exce)
+        {
+            $Logger.error(exce);
+            this.releaseConnect();
         }
         catch (Exception exce)
         {
@@ -570,6 +583,24 @@ public class PlcIO4X implements IPlcIO
         }
         
         return v_Ret.set(true).setParamObj(this.plcConnectPool.borrowConnection());
+    }
+    
+    
+    
+    /**
+     * 异常时关闭连接物联设备，为下一次准备重新连接做准备
+     * 
+     * @author      ZhengWei(HY)
+     * @createDate  2026-12-26
+     * @version     v1.0
+     */
+    private synchronized void releaseConnect()
+    {
+        if ( this.plcConnectPool != null )
+        {
+            this.plcConnectPool.close();
+            this.plcConnectPool = null;
+        }
     }
     
     
