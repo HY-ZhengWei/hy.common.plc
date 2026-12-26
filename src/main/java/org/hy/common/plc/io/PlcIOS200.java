@@ -96,6 +96,8 @@ public class PlcIOS200 implements IPlcIO
     /**
      * 写入数据
      * 
+     * 注：200-Smart设备的读、写、心跳要用同步锁，因为有的国产性能不够
+     * 
      * @author      ZhengWei(HY)
      * @createDate  2025-08-19
      * @version     v1.0
@@ -106,7 +108,7 @@ public class PlcIOS200 implements IPlcIO
      * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public boolean writeDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,Map<String ,Object> i_Datas ,long i_Timeout)
+    public synchronized boolean writeDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,Map<String ,Object> i_Datas ,long i_Timeout)
     {
         StringBuilder v_LogBuffer = new StringBuilder();
         boolean       v_Ret       = true;
@@ -253,6 +255,8 @@ public class PlcIOS200 implements IPlcIO
     /**
      * 读取数据
      * 
+     * 注：200-Smart设备的读、写、心跳要用同步锁，因为有的国产性能不够
+     * 
      * @author      ZhengWei(HY)
      * @createDate  2025-08-19
      * @version     v1.0
@@ -262,7 +266,7 @@ public class PlcIOS200 implements IPlcIO
      * @param i_Timeout     数据读写超时时长（单位：毫秒）
      * @return
      */
-    public Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,long i_Timeout)
+    public synchronized Map<String ,Object> readDatas(PLCDatagramConfig i_Datagram ,Integer i_RegisterNo ,long i_Timeout)
     {
         StringBuilder       v_LogBuffer = new StringBuilder();
         Map<String ,Object> v_Datas     = new LinkedHashMap<String ,Object>();
